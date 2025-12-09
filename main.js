@@ -67,10 +67,9 @@ const CPU_HISTORY_SIZE = 10; // 最大10フレーム分保存（約0.17秒、60F
 let nextBallVX = 0;
 let nextBallVY = 0;
 
-// ハードモード用：予測印の状態
+// ハードモード用：予測軌道の状態
 let paddleHitCount = 0; // パドル衝突回数
-let showPredictionMarker = false; // 予測印を表示するか
-let predictionMarkerY = 0; // 予測印のY座標
+let showPredictionTrajectory = false; // 予測軌道を表示するか
 
 // ================================
 // DOM 要素
@@ -233,9 +232,9 @@ function resetPositions() {
   state.ballY = HEIGHT / 2;
   // CPUの履歴もリセット
   cpuBallHistory.length = 0;
-  // 予測印の状態もリセット
+  // 予測軌道の状態もリセット
   paddleHitCount = 0;
-  showPredictionMarker = false;
+  showPredictionTrajectory = false;
 }
 
 function startGame() {
@@ -375,24 +374,76 @@ function drawScore() {
   ctx.fillText(state.rightScore, WIDTH / 2 + 40, 20);
 }
 
-function drawPredictionMarker() {
-  if (!showPredictionMarker) return;
+function drawPredictionTrajectory() {
+  if (!showPredictionTrajectory) return;
   
-  // 左側の壁に赤い印を描画
-  const markerSize = 8;
-  ctx.fillStyle = "#ef4444"; // 赤色
-  ctx.beginPath();
-  ctx.arc(0, predictionMarkerY, markerSize / 2, 0, Math.PI * 2);
-  ctx.fill();
+  // ボールが左に向かっていない場合は描画しない
+  if (state.ballVX >= 0) return;
   
-  // 少し光らせる
-  const gradient = ctx.createRadialGradient(0, predictionMarkerY, 0, 0, predictionMarkerY, markerSize);
-  gradient.addColorStop(0, "rgba(239, 68, 68, 0.8)");
-  gradient.addColorStop(1, "rgba(239, 68, 68, 0.3)");
-  ctx.fillStyle = gradient;
+  // 予測軌道の線を描画
+  ctx.strokeStyle = "rgba(239, 68, 68, 0.6)"; // 半透明の赤色
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]); // 点線
   ctx.beginPath();
-  ctx.arc(0, predictionMarkerY, markerSize, 0, Math.PI * 2);
-  ctx.fill();
+  
+  // シミュレーション用の変数
+  let simX = state.ballX;
+  let simY = state.ballY;
+  let simVX = state.ballVX;
+  let simVY = state.ballVY;
+  
+  // ボールの現在位置から開始
+  ctx.moveTo(simX, simY);
+  
+  // 左壁に到達するまでシミュレーション
+  const maxSteps = 1000;
+  for (let step = 0; step < maxSteps; step++) {
+    // 左壁に到達したかチェック
+    if (simX <= 0) {
+      ctx.lineTo(0, simY);
+      break;
+    }
+    
+    // 次の位置を計算
+    const nextX = simX + simVX;
+    const nextY = simY + simVY;
+    
+    // 上下の壁での反射をチェック
+    let hitWall = false;
+    if (nextY < BALL_SIZE / 2) {
+      // 上壁で反射
+      const t = (BALL_SIZE / 2 - simY) / simVY;
+      const wallX = simX + simVX * t;
+      const wallY = BALL_SIZE / 2;
+      ctx.lineTo(wallX, wallY);
+      simX = wallX;
+      simY = wallY;
+      simVY = -simVY;
+      hitWall = true;
+    } else if (nextY > HEIGHT - BALL_SIZE / 2) {
+      // 下壁で反射
+      const t = (HEIGHT - BALL_SIZE / 2 - simY) / simVY;
+      const wallX = simX + simVX * t;
+      const wallY = HEIGHT - BALL_SIZE / 2;
+      ctx.lineTo(wallX, wallY);
+      simX = wallX;
+      simY = wallY;
+      simVY = -simVY;
+      hitWall = true;
+    } else {
+      // 壁に当たらない場合は次の位置へ
+      simX = nextX;
+      simY = nextY;
+    }
+    
+    // 壁に当たった場合は次のフレームから続ける
+    if (!hitWall) {
+      ctx.lineTo(simX, simY);
+    }
+  }
+  
+  ctx.stroke();
+  ctx.setLineDash([]); // 点線をリセット
 }
 
 function predictBallTrajectory() {
@@ -437,7 +488,7 @@ function render() {
   drawPaddles();
   drawBall();
   drawScore();
-  drawPredictionMarker();
+  drawPredictionTrajectory();
 }
 
 // ================================
@@ -495,22 +546,18 @@ function update() {
       paddleHitCount++;
     }
     
-    // CPUがボールを打ち返したタイミングで予測印を表示
+    // CPUがボールを打ち返したタイミングで予測軌道を表示
     if (collisionResult === "right" && state.ballVX < 0) {
       // CPUが打ち返して左に向かっている
-      // 10回以上衝突している場合のみ予測印を表示
+      // 10回以上衝突している場合のみ予測軌道を表示
       if (paddleHitCount >= 10) {
-        const predictedY = predictBallTrajectory();
-        if (predictedY !== null) {
-          predictionMarkerY = predictedY;
-          showPredictionMarker = true;
-        }
+        showPredictionTrajectory = true;
       }
     }
     
-    // プレイヤーがボールを打ち返したら印を消す
+    // プレイヤーがボールを打ち返したら軌道を消す
     if (collisionResult === "left") {
-      showPredictionMarker = false;
+      showPredictionTrajectory = false;
     }
   }
 
