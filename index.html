@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ポンゲーム</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="game-wrapper">
+      <div id="menu" class="menu">
+        <h1 class="title">PONG</h1>
+        <p class="subtitle">モードを選んでください</p>
+        <button id="btn-1p" class="menu-button">1人プレイ（CPU対戦）</button>
+        <button id="btn-2p" class="menu-button">2人プレイ</button>
+        <button id="btn-quit" class="menu-button small">ゲームをやめる</button>
+        <p class="hint">
+          1人：方向キー ↑↓ で移動<br />
+          2人：左プレイヤー W / S、右プレイヤー ↑ / ↓
+        </p>
+      </div>
+
+      <div id="difficulty-menu" class="menu hidden">
+        <h1 class="title">難易度選択</h1>
+        <p class="subtitle">難易度を選んでください</p>
+        <button id="btn-easy" class="menu-button">イージー<br /><span style="font-size: 12px; font-weight: normal; opacity: 0.8;">（球が遅い、CPUがあまり賢くない）</span></button>
+        <button id="btn-normal" class="menu-button">ノーマル<br /><span style="font-size: 12px; font-weight: normal; opacity: 0.8;">（球の速度は通常、CPUはそこそこの賢さ）</span></button>
+        <button id="btn-hard" class="menu-button">ハード<br /><span style="font-size: 12px; font-weight: normal; opacity: 0.8;">（球の速度は通常、CPUがとても賢い）</span></button>
+        <button id="btn-back-mode" class="menu-button small">戻る</button>
+      </div>
+
+      <canvas id="game" width="800" height="450"></canvas>
+
+      <div id="overlay" class="overlay hidden">
+        <div class="overlay-content">
+          <h2 id="result-text"></h2>
+          <button id="btn-retry" class="menu-button small">同じモードでもう一度</button>
+          <button id="btn-back-menu" class="menu-button small">メニューに戻る</button>
+        </div>
+      </div>
+
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="overlay-content">
+          <h2>一時停止</h2>
+          <button id="btn-resume" class="menu-button small">再開</button>
+          <button id="btn-pause-back-menu" class="menu-button small">タイトルに戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="main.js"></script>
+  </body>
+</html>
+
+
